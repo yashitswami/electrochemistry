@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Activity 4 — Concentration Cell</title>
+<style>
+:root {
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --brand: #1e40af;
+  --brand2: #0891b2;
+  --accent: #f59e0b;
+  --ok: #16a34a;
+  --err: #dc2626;
+  --shadow: 0 1px 3px rgba(15,23,42,0.06);
+  --shadow-lg: 0 10px 25px -5px rgba(15,23,42,0.10);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; overflow-x: hidden; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+.container { max-width: 1080px; margin: 0 auto; padding: 18px 16px 60px; }
+
+header {
+  background: linear-gradient(135deg, #1e3a8a, #0891b2);
+  color: #fff;
+  padding: 24px 22px;
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  margin-bottom: 18px;
+}
+header h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -0.3px; font-weight: 700; }
+header .subtitle { margin: 0; opacity: 0.9; font-size: 14px; }
+header .meta {
+  display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px;
+  font-size: 12px; opacity: 0.9;
+}
+
+.nav-bar {
+  display: flex; overflow-x: auto; gap: 4px;
+  background: var(--surface); padding: 5px;
+  border-radius: 8px; box-shadow: var(--shadow);
+  margin-bottom: 16px; border: 1px solid var(--border);
+}
+.nav-bar a {
+  flex: 0 0 auto; padding: 8px 12px; color: var(--muted); font-size: 12px;
+  font-weight: 600; border-radius: 6px; text-decoration: none;
+  white-space: nowrap; transition: all .15s;
+}
+.nav-bar a:hover { background: var(--bg); color: var(--text); }
+.nav-bar a.current { background: var(--brand); color: white; }
+
+.intro-card {
+  background: var(--surface); border-radius: 10px; padding: 16px;
+  border: 1px solid var(--border); margin-bottom: 16px;
+  box-shadow: var(--shadow);
+  display: grid; grid-template-columns: 1fr; gap: 14px;
+}
+@media (min-width: 720px) { .intro-card { grid-template-columns: 1.3fr 1fr; } }
+.intro-card svg.anim { width: 100%; height: auto; max-height: 250px;
+  background: linear-gradient(135deg, #f8fafc, #eff6ff);
+  border-radius: 6px; border: 1px solid var(--border); }
+.intro-diagram { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.intro-diagram img { max-width: 100%; border-radius: 6px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+.intro-diagram figcaption { font-size: 11px; color: var(--muted); font-style: italic; text-align: center; }
+
+/* Question cards */
+.q-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px; margin-bottom: 14px;
+  box-shadow: var(--shadow); transition: all .2s;
+}
+.q-card.done-correct { border-color: var(--ok); background: #f0fdf4; }
+.q-card.done-wrong { border-color: var(--err); background: #fef2f2; }
+.q-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.q-num { font-size: 11px; font-weight: 700; color: var(--brand); }
+.q-type {
+  font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px;
+  padding: 2px 8px; border-radius: 999px; font-weight: 700;
+  background: #eef2ff; color: var(--brand);
+}
+.q-type.inter { background: #ecfeff; color: #0891b2; }
+.q-text { font-size: 14px; margin-bottom: 12px; }
+.q-text strong { color: var(--brand); }
+
+/* Text-based inputs */
+.opts { display: flex; flex-direction: column; gap: 6px; }
+.opt {
+  padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+  cursor: pointer; background: var(--surface); font-size: 13px;
+  transition: all .15s; display: flex; align-items: center; gap: 8px;
+}
+.opt:hover { border-color: var(--brand); background: #f0f9ff; }
+.opt input { margin: 0; }
+.opt.selected { background: #dbeafe; border-color: var(--brand); }
+.opt.mark-ok { background: #dcfce7; border-color: var(--ok); }
+.opt.mark-bad { background: #fee2e2; border-color: var(--err); }
+.txt-input, .num-input {
+  padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+  font-size: 14px; width: 100%; max-width: 320px; font-family: inherit;
+}
+
+/* Widget: DRAG BANK & ANCHORS */
+.drag-scene {
+  position: relative;
+  background: #fafcff;
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px; overflow: hidden; touch-action: pan-y;
+}
+.drag-scene svg.scene { width: 100%; height: auto; max-height: 340px; display: block; user-select: none; }
+.drop-zone {
+  fill: rgba(59,130,246,0.06);
+  stroke: #94a3b8; stroke-width: 1.5; stroke-dasharray: 4 3;
+  transition: all .15s;
+  cursor: pointer;
+}
+.drop-zone.hover { fill: rgba(59,130,246,0.25); stroke: var(--brand); stroke-width: 2; }
+.drop-zone.filled { fill: rgba(22,163,74,0.08); stroke: #86efac; stroke-dasharray: none; }
+.zone-label {
+  font-size: 11px; fill: #64748b; text-anchor: middle; pointer-events: none;
+  font-weight: 600;
+}
+.placed-label {
+  font-size: 11px; fill: #0f172a; text-anchor: middle; pointer-events: none;
+  font-weight: 700;
+}
+.hotspot {
+  fill: rgba(59,130,246,0.02);
+  stroke: rgba(148,163,184,0.6); stroke-width: 1.5; stroke-dasharray: 3 3;
+  cursor: pointer; transition: all .15s;
+}
+.hotspot:hover { fill: rgba(59,130,246,0.15); stroke: var(--brand); }
+.hotspot.picked { fill: rgba(59,130,246,0.25); stroke: var(--brand); stroke-width: 2; }
+.hotspot.right { fill: rgba(22,163,74,0.3); stroke: var(--ok); stroke-width: 2; stroke-dasharray: none; }
+.hotspot.wrong { fill: rgba(220,38,38,0.25); stroke: var(--err); stroke-width: 2; stroke-dasharray: none; }
+.hotspot-marker { pointer-events: none; }
+.scene-caption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 4px; font-style: italic; }
+
+/* Drag chip bank */
+.chip-bank {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  padding: 8px; margin-top: 10px;
+  background: #f1f5f9; border-radius: 8px; border: 1px solid var(--border);
+  min-height: 44px;
+}
+.chip-bank-label { font-size: 11px; color: var(--muted); width: 100%; margin-bottom: 4px; font-weight: 600; }
+.chip {
+  padding: 6px 10px; background: white; border: 1.5px solid var(--brand);
+  color: var(--brand); border-radius: 999px; font-size: 12px; font-weight: 600;
+  cursor: grab; user-select: none; touch-action: none;
+  box-shadow: 0 1px 3px rgba(30,64,175,0.15);
+  transition: all .1s;
+}
+.chip:hover { background: #eff6ff; transform: translateY(-1px); }
+.chip.dragging { cursor: grabbing; opacity: 0.85; transform: scale(1.05); box-shadow: 0 6px 14px rgba(30,64,175,0.4); }
+.chip.placed { opacity: 0.4; cursor: not-allowed; background: #f1f5f9; color: var(--muted); border-color: var(--border); }
+.chip.locked { opacity: 0.9; cursor: not-allowed; }
+.chip.mini { padding: 4px 8px; font-size: 11px; }
+
+/* Placed label pill (inside SVG replacement) */
+.placed-pill {
+  position: absolute; transform: translate(-50%, -50%);
+  padding: 4px 10px; background: white; border: 1.5px solid var(--ok);
+  color: #14532d; border-radius: 999px; font-size: 11px; font-weight: 700;
+  pointer-events: auto; cursor: grab; touch-action: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  white-space: nowrap;
+}
+.placed-pill.wrong { border-color: var(--err); color: #7f1d1d; background: #fef2f2; }
+.placed-pill.locked { cursor: default; }
+
+/* Sort widget (bins) */
+.sort-bins { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 8px; }
+@media (min-width: 500px) { .sort-bins.cols-2 { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 720px) { .sort-bins.cols-3 { grid-template-columns: 1fr 1fr 1fr; } }
+.sort-bin {
+  min-height: 100px; padding: 10px; border: 2px dashed #94a3b8;
+  border-radius: 8px; background: #fafcff; transition: all .15s;
+}
+.sort-bin.hover { background: #eff6ff; border-color: var(--brand); }
+.sort-bin-title {
+  font-size: 12px; font-weight: 700; color: var(--brand);
+  padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+.sort-items {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  padding: 10px; background: #f1f5f9; border-radius: 8px;
+  border: 1px solid var(--border); margin-top: 10px; min-height: 44px;
+}
+.sort-items-label { font-size: 11px; color: var(--muted); width: 100%; font-weight: 600; }
+
+/* Match widget */
+.match-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px 12px; align-items: center; }
+.match-left {
+  padding: 8px 12px; background: #eef2ff; border-radius: 6px;
+  font-size: 13px; font-weight: 600; color: var(--brand);
+}
+.match-arrow { color: var(--muted); text-align: center; }
+.match-drop {
+  min-height: 40px; padding: 6px 8px;
+  border: 2px dashed #94a3b8; border-radius: 6px;
+  background: #fafcff; font-size: 13px; display: flex; align-items: center;
+  transition: all .15s;
+}
+.match-drop.hover { background: #eff6ff; border-color: var(--brand); }
+.match-drop.filled { background: #f0fdf4; border-style: solid; border-color: #86efac; }
+.match-drop.right { background: #dcfce7; border-color: var(--ok); border-style: solid; }
+.match-drop.wrong { background: #fee2e2; border-color: var(--err); border-style: solid; }
+
+/* Order widget */
+.order-list { list-style: none; padding: 0; margin: 0; }
+.order-item {
+  padding: 8px 12px; background: #f8fafc; border: 1px solid var(--border);
+  border-radius: 6px; margin-bottom: 5px; display: flex; align-items: center; gap: 8px;
+  font-size: 13px;
+}
+.order-item.right { background: #f0fdf4; border-color: var(--ok); }
+.order-item.wrong { background: #fef2f2; border-color: var(--err); }
+.order-controls button {
+  padding: 3px 8px; border: 1px solid var(--border); background: white;
+  border-radius: 4px; cursor: pointer; font-size: 13px; touch-action: manipulation;
+}
+.order-controls button:hover { background: var(--bg); }
+
+/* Slider widget */
+.slider-wrap {
+  padding: 12px; background: #fafcff; border-radius: 8px; border: 1px solid var(--border);
+  margin-top: 8px;
+}
+.slider-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; flex-wrap: wrap; }
+.slider-row label { font-size: 12px; color: var(--muted); font-weight: 600; min-width: 120px; }
+.slider-row input[type=range] {
+  flex: 1; min-width: 180px; accent-color: var(--brand);
+  height: 6px; -webkit-appearance: none; background: #e2e8f0; border-radius: 3px;
+}
+.slider-row input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 22px; height: 22px;
+  background: var(--brand); border-radius: 50%; cursor: pointer;
+  box-shadow: 0 2px 4px rgba(30,64,175,0.4);
+}
+.slider-value {
+  font-family: 'SF Mono', Consolas, monospace; font-weight: 700;
+  color: var(--brand); font-size: 14px; min-width: 80px; text-align: right;
+}
+.slider-target {
+  font-size: 12px; color: var(--muted); margin-top: 8px;
+  padding: 8px; background: #fef3c7; border-radius: 6px; border-left: 3px solid var(--accent);
+}
+.slider-live {
+  display: flex; justify-content: space-around; align-items: center;
+  padding: 12px; background: white; border-radius: 6px;
+  border: 1px solid var(--border); margin-top: 8px; flex-wrap: wrap; gap: 10px;
+}
+.slider-live .metric { text-align: center; }
+.slider-live .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.slider-live .metric-value {
+  font-size: 20px; font-weight: 700; color: var(--brand);
+  font-family: 'SF Mono', Consolas, monospace;
+}
+
+/* Actions */
+.q-actions { display: flex; gap: 8px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+.btn {
+  padding: 8px 14px; border-radius: 6px; border: none; cursor: pointer;
+  font-size: 12px; font-weight: 600; font-family: inherit; transition: all .15s;
+  touch-action: manipulation;
+}
+.btn-primary { background: var(--brand); color: white; }
+.btn-primary:hover { background: #1e3a8a; }
+.btn-primary:disabled { background: var(--muted); cursor: not-allowed; }
+.btn-secondary { background: #f1f5f9; border: 1px solid var(--border); color: var(--text); }
+.btn-secondary:hover { background: #e2e8f0; }
+
+.q-feedback {
+  margin-top: 10px; padding: 10px 12px; border-radius: 6px;
+  font-size: 12px; line-height: 1.5;
+}
+.q-feedback.ok { background: #dcfce7; color: #14532d; border-left: 3px solid var(--ok); }
+.q-feedback.bad { background: #fee2e2; color: #7f1d1d; border-left: 3px solid var(--err); }
+.q-feedback strong { display: block; margin-bottom: 4px; }
+
+.section-footer {
+  margin-top: 20px; padding: 14px 18px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow);
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+}
+.score-badge {
+  font-size: 14px; font-weight: 700; padding: 6px 14px; border-radius: 999px;
+  background: #eef2ff; color: var(--brand);
+}
+.score-badge.good { background: #dcfce7; color: #14532d; }
+.progress-bar {
+  flex: 1; max-width: 300px; height: 8px; background: var(--bg);
+  border-radius: 999px; overflow: hidden; min-width: 150px;
+}
+.progress-fill {
+  height: 100%; background: linear-gradient(90deg, var(--brand2), var(--brand));
+  transition: width .3s; width: 0;
+}
+footer { margin-top: 20px; text-align: center; font-size: 11px; color: var(--muted); }
+
+/* Ghost element for dragging */
+.drag-ghost {
+  position: fixed; pointer-events: none; z-index: 9999;
+  opacity: 0.9; transform: scale(1.05) translate(-50%, -50%);
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>⚡ Activity 4 — Concentration Cell</h1>
+  <p class="subtitle">Metal-ion & gas concentration cells · pH meter</p>
+  <div class="meta">
+    <span>📚 15 activities · <strong>9 interactive</strong> + 6 text</span>
+    <span>👆 Touch-screen and desktop friendly</span>
+    <span>🎯 Drag · Sort · Click · Slide</span>
+  </div>
+</header>
+
+<nav class="nav-bar"><a class="" href="Activity-1.html">Activity 1</a><a class="" href="Activity-2.html">Activity 2</a><a class="" href="Activity-3.html">Activity 3</a><a class="current" href="Activity-4.html">Activity 4</a><a class="" href="Activity-5.html">Activity 5</a><a class="" href="Activity-6.html">Activity 6</a><a class="" href="Activity-7.html">Activity 7</a><a class="" href="Activity-8.html">Activity 8</a></nav>
+
+<div class="intro-card">
+  <div>
+    <div style="font-size:12px;font-weight:700;color:var(--brand);margin-bottom:6px">🎬 Live concept animation</div>
+    <svg class="anim" viewBox="0 0 700 240">
+  <path d="M 60 70 L 60 200 Q 60 220 80 220 L 260 220 Q 280 220 280 200 L 280 70 Z" fill="rgba(203,213,225,0.5)" stroke="#94a3b8" stroke-width="2"/>
+  <rect x="150" y="45" width="20" height="140" fill="#b45309"/>
+  <text x="170" y="35" text-anchor="middle" font-size="10">Cu (Anode −)</text>
+  <text x="170" y="215" text-anchor="middle" font-size="10">0.001 M</text>
+  <path d="M 420 70 L 420 200 Q 420 220 440 220 L 620 220 Q 640 220 640 200 L 640 70 Z" fill="rgba(59,130,246,0.6)" stroke="#94a3b8" stroke-width="2"/>
+  <rect x="510" y="45" width="20" height="140" fill="#b45309"/>
+  <text x="530" y="35" text-anchor="middle" font-size="10">Cu (Cathode +)</text>
+  <text x="530" y="215" text-anchor="middle" font-size="10">1 M</text>
+  <path d="M 160 45 L 160 15 L 540 15 L 540 45" fill="none" stroke="#334155" stroke-width="2"/>
+  <circle cx="350" cy="15" r="14" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+  <text x="350" y="19" text-anchor="middle" font-size="10" font-weight="700">V</text>
+  <text x="386" y="19" font-size="10" font-weight="700" fill="#0891b2">0.089 V</text>
+  <path d="M 280 80 Q 280 60 300 60 L 420 60 Q 440 60 440 80 L 440 110 Q 440 90 420 90 L 300 90 Q 280 90 280 110 Z" fill="#fef9c3" stroke="#a3a3a3"/>
+  <circle r="4" fill="#2563eb"><animateMotion path="M 320 80 L 400 80" dur="3s" repeatCount="indefinite"/></circle>
+  <text x="350" y="235" text-anchor="middle" font-size="10" fill="#374151" font-style="italic">Concentration Cell — driven by Δ[Cu²⁺]</text>
+</svg>
+  </div>
+  <figure class="intro-diagram">
+    <img src="data:image/jpeg;base64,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9tTeSa7036Ao5JrvTfoCghdt2mvCC1euN+2jtu014QWr1xv21N5JrvTfoCjkmu9N+gKCF23aa8ILV6437aO27TXhBavXG/bU3kmu9N+gKOSa7036AoIXbdprwgtXrjfto7btNeEFq9cb9tcLlfLHa5SY0+Swy6UhRBaJCEk4ClkJIQCdwKiKsyhgL2ChraxnZ2U5x14oIfbdprwgtXrjfto7btNeEFq9cb9tTeSa7036Ao5JrvTfoCghdt2mvCC1euN+2jtu014QWr1xv21N5JrvTfoCjkmu9N+gKCF23aa8ILV6437afbdprwgtXrjftqZyTXem/QFHJNd6b9AUELtu014QWr1xv20dt2mvCC1euN+2pvJNd6b9AUck13pv0BQQu27TXhBavXG/bR23aa8ILV6437am8k13pv0BRyTXem/QFBC7btNeEFq9cb9tHbdprwgtXrjftqbyTXem/QFHJNd6b9AUELtu014QWr1xv20dt2mvCC1euN+2pvJNd6b9AUck13pv0BQQu27TXhBavXG/bR23aa8ILV6437ar7U0121X/AOxo3Iifgj8RVXvJNd6b9AUELtu014QWr1xv20dt2mvCC1euN+2pvJNd6b9AUck13pv0BQQu27TXhBavXG/bR23aa8ILV6437am8k13pv0BRyTXem/QFBC7btNeEFq9cb9tHbdprwgtXrjftqbyTXem/QFHJNd6b9AUELtu014QWr1xv20+27TXhBavXG/bUzkmu9N+gKOSa7036AoIXbdprwgtXrjfto7btNeEFq9cb9tTeSa7036Ao5JrvTfoCghdt2mvCC1euN+2jtu014QWr1xv21N5FrvTfoCqyLfLJLuJt8aSwuTlaQnkiErUj44SojZUU9IBOKDt23aa8ILV6437aO27TXhBavXG/bUwIYVnZQyrBwcJScHqp8k13pv0BQQu27TXhBavXG/bR23aa8ILV6437am8k13pv0BRyTXem/QFBC7btNeEFq9cb9tHbdprwgtXrjftqbyTXem/QFHJNd6b9AUELtu014QWr1xv20dt2mvCC1euN+2pvJNd6b9AUck13pv0BQQu27TXhBavXG/bR23aa8ILV6437am8k13pv0BRyTXem/QFBC7btNeEFq9cb9tHbdprwgtXrjftqbyTXem/QFHJNd6b9AUELtu014QWr1xv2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" alt="Metal-Ion Concentration Cell">
+    <figcaption>Metal-Ion Concentration Cell</figcaption>
+  </figure>
+</div>
+
+<div id="questions"></div>
+
+<div class="section-footer">
+  <span class="score-badge" id="score-badge">Score: 0 / 15</span>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  <button class="btn btn-secondary" onclick="resetActivity()">🔄 Reset</button>
+</div>
+
+<footer>© NV Classes — Electrochemistry Interactive Activity 4 of 8</footer>
+
+</div>
+
+<script>
+const QUESTIONS = {"q1": {"type": "label", "q": "Label the concentration cell — mark polarity, EMF, and each compartment.", "labels": ["Cu (Anode −)", "Cu (Cathode +)", "0.001 M Cu²⁺", "1 M Cu²⁺", "0.089 V", "−", "+"], "correct": {"anode": "Cu (Anode −)", "cathode": "Cu (Cathode +)", "dilute": "0.001 M Cu²⁺", "conc": "1 M Cu²⁺", "emf": "0.089 V", "polarity_l": "−", "polarity_r": "+"}, "caption": "Same metal, same ion — only the concentration differs", "explain": "In a concentration cell, both electrodes are the same metal. The dilute side is the ANODE (metal dissolves to increase [ion]); the concentrated side is the CATHODE (metal deposits to decrease [ion]).", "svg": "<svg class=\"scene\" viewBox=\"0 0 720 320\" xmlns=\"http://www.w3.org/2000/svg\">\n  <!-- Left beaker (dilute) -->\n  <path d=\"M 60 100 L 60 260 Q 60 280 80 280 L 260 280 Q 280 280 280 260 L 280 100 Z\"\n        fill=\"rgba(203,213,225,0.5)\" stroke=\"#94a3b8\" stroke-width=\"2\"/>\n  <rect x=\"150\" y=\"70\" width=\"18\" height=\"180\" fill=\"#b45309\" rx=\"1\"/>\n  <!-- Right beaker (concentrated) -->\n  <path d=\"M 440 100 L 440 260 Q 440 280 460 280 L 640 280 Q 660 280 660 260 L 660 100 Z\"\n        fill=\"rgba(59,130,246,0.55)\" stroke=\"#94a3b8\" stroke-width=\"2\"/>\n  <rect x=\"530\" y=\"70\" width=\"18\" height=\"180\" fill=\"#b45309\" rx=\"1\"/>\n  <!-- Salt bridge -->\n  <path d=\"M 280 120 Q 280 100 300 100 L 440 100 Q 460 100 460 120 L 460 150 Q 460 130 440 130 L 300 130 Q 280 130 280 150 Z\"\n        fill=\"#fef9c3\" stroke=\"#a3a3a3\" stroke-width=\"1.5\"/>\n  <!-- Wire + V -->\n  <path d=\"M 159 70 L 159 30 L 539 30 L 539 70\" fill=\"none\" stroke=\"#334155\" stroke-width=\"2\"/>\n  <circle cx=\"349\" cy=\"30\" r=\"16\" fill=\"#fef3c7\" stroke=\"#f59e0b\" stroke-width=\"2\"/>\n  <text x=\"349\" y=\"35\" text-anchor=\"middle\" font-size=\"12\" font-weight=\"700\" fill=\"#78350f\">V</text>\n  <!-- Drop zones -->\n  <rect class=\"drop-zone\" data-zone=\"anode\"    x=\"105\" y=\"76\"  width=\"55\" height=\"20\" rx=\"4\"/>\n  <rect class=\"drop-zone\" data-zone=\"cathode\"  x=\"558\" y=\"76\"  width=\"70\" height=\"20\" rx=\"4\"/>\n  <rect class=\"drop-zone\" data-zone=\"dilute\"   x=\"90\"  y=\"238\" width=\"90\" height=\"20\" rx=\"4\"/>\n  <rect class=\"drop-zone\" data-zone=\"conc\"     x=\"500\" y=\"238\" width=\"90\" height=\"20\" rx=\"4\"/>\n  <rect class=\"drop-zone\" data-zone=\"emf\"      x=\"350\" y=\"10\"  width=\"80\" height=\"18\" rx=\"4\"/>\n  <rect class=\"drop-zone\" data-zone=\"polarity_l\" x=\"93\" y=\"55\" width=\"60\" height=\"20\" rx=\"4\"/>\n  <rect class=\"drop-zone\" data-zone=\"polarity_r\" x=\"563\" y=\"55\" width=\"60\" height=\"20\" rx=\"4\"/>\n</svg>"}, "q2": {"type": "label", "q": "Label the parts of a pH meter setup.", "labels": ["Glass electrode", "Reference electrode", "Sample (unknown pH)", "Digital display", "H⁺ activity"], "correct": {"glass": "Glass electrode", "ref": "Reference electrode", "sample": "Sample (unknown pH)", "display": "Digital display", "hplus": "H⁺ activity"}, "caption": "A pH meter is essentially a concentration cell for H⁺", "explain": "pH meter: glass electrode is sensitive to H⁺ activity; reference electrode provides a stable comparison. EMF is proportional to pH.", "svg": "<svg class=\"scene\" viewBox=\"0 0 640 320\" xmlns=\"http://www.w3.org/2000/svg\">\n  <!-- Sample beaker -->\n  <path d=\"M 100 130 L 100 270 Q 100 290 120 290 L 500 290 Q 520 290 520 270 L 520 130 Z\"\n        fill=\"rgba(147,197,253,0.3)\" stroke=\"#94a3b8\" stroke-width=\"2\"/>\n  <!-- Glass electrode -->\n  <rect x=\"200\" y=\"60\" width=\"24\" height=\"200\" rx=\"2\" fill=\"rgba(255,255,255,0.85)\" stroke=\"#94a3b8\"/>\n  <circle cx=\"212\" cy=\"255\" r=\"14\" fill=\"#dbeafe\" stroke=\"#94a3b8\" stroke-width=\"1.5\"/>\n  <!-- Reference electrode -->\n  <rect x=\"380\" y=\"60\" width=\"24\" height=\"200\" rx=\"2\" fill=\"rgba(255,255,255,0.85)\" stroke=\"#94a3b8\"/>\n  <circle cx=\"392\" cy=\"255\" r=\"14\" fill=\"#fef9c3\" stroke=\"#a3a3a3\" stroke-width=\"1.5\"/>\n  <!-- Digital display -->\n  <rect x=\"270\" y=\"15\" width=\"80\" height=\"35\" rx=\"4\" fill=\"#0f172a\" stroke=\"#334155\"/>\n  <text x=\"310\" y=\"38\" text-anchor=\"middle\" font-family=\"'SF Mono', monospace\" font-size=\"14\" fill=\"#22d3ee\">pH 7.00</text>\n  <!-- Wires -->\n  <path d=\"M 212 60 L 212 40 L 270 40\" fill=\"none\" stroke=\"#334155\" stroke-width=\"1.5\"/>\n  <path d=\"M 392 60 L 392 40 L 350 40\" fill=\"none\" stroke=\"#334155\" stroke-width=\"1.5\"/>\n  <!-- Drop zones -->\n  <rect class=\"drop-zone\" data-zone=\"glass\"    x=\"140\" y=\"130\" width=\"80\" height=\"20\" rx=\"4\"/>\n  <rect class=\"drop-zone\" data-zone=\"ref\"      x=\"420\" y=\"130\" width=\"90\" height=\"20\" rx=\"4\"/>\n  <rect class=\"drop-zone\" data-zone=\"sample\"   x=\"220\" y=\"248\" width=\"100\" height=\"20\" rx=\"4\"/>\n  <rect class=\"drop-zone\" data-zone=\"display\"  x=\"240\" y=\"55\"  width=\"60\" height=\"18\" rx=\"4\"/>\n  <rect class=\"drop-zone\" data-zone=\"hplus\"    x=\"220\" y=\"200\" width=\"100\" height=\"20\" rx=\"4\"/>\n</svg>"}, "q3": {"type": "hotspot", "q": "In the working concentration cell shown, click the electrode that is the ANODE.", "correct": "zn", "caption": "Imagine the LEFT beaker holds 0.001 M Cu²⁺, RIGHT holds 1 M Cu²⁺ — click the anode", "explain": "In a concentration cell, anode = DILUTE side (metal dissolves to increase [ion] toward equilibrium).", "svg": "<svg class=\"scene\" viewBox=\"0 0 720 340\" xmlns=\"http://www.w3.org/2000/svg\">\n  <path d=\"M 60 110 L 60 260 Q 60 280 80 280 L 260 280 Q 280 280 280 260 L 280 110 Z\"\n        fill=\"rgba(147,197,253,0.25)\" stroke=\"#94a3b8\" stroke-width=\"2\"/>\n  <rect x=\"150\" y=\"80\" width=\"18\" height=\"170\" fill=\"#64748b\" rx=\"1\"/>\n  <text x=\"159\" y=\"70\" text-anchor=\"middle\" font-size=\"12\" fill=\"#0f172a\" font-weight=\"700\">Zn</text>\n  <text x=\"159\" y=\"298\" text-anchor=\"middle\" font-size=\"10\" fill=\"#0f172a\">ZnSO₄ 1 M</text>\n  <path d=\"M 440 110 L 440 260 Q 440 280 460 280 L 640 280 Q 660 280 660 260 L 660 110 Z\"\n        fill=\"rgba(147,197,253,0.45)\" stroke=\"#94a3b8\" stroke-width=\"2\"/>\n  <rect x=\"530\" y=\"80\" width=\"18\" height=\"170\" fill=\"#b45309\" rx=\"1\"/>\n  <text x=\"539\" y=\"70\" text-anchor=\"middle\" font-size=\"12\" fill=\"#0f172a\" font-weight=\"700\">Cu</text>\n  <text x=\"539\" y=\"298\" text-anchor=\"middle\" font-size=\"10\" fill=\"#0f172a\">CuSO₄ 1 M</text>\n  <path d=\"M 280 130 Q 280 110 300 110 L 440 110 Q 460 110 460 130 L 460 160 Q 460 140 440 140 L 300 140 Q 280 140 280 160 Z\"\n        fill=\"#fef9c3\" stroke=\"#a3a3a3\" stroke-width=\"1.5\"/>\n  <path d=\"M 159 80 L 159 40 L 539 40 L 539 80\" fill=\"none\" stroke=\"#334155\" stroke-width=\"2\"/>\n  <circle cx=\"349\" cy=\"40\" r=\"18\" fill=\"#fef3c7\" stroke=\"#f59e0b\" stroke-width=\"2\"/>\n  <text x=\"349\" y=\"45\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" fill=\"#78350f\">V</text>\n  <text x=\"349\" y=\"24\" text-anchor=\"middle\" font-size=\"10\" fill=\"#0f172a\">1.10 V</text>\n  <!-- Hotspots -->\n  <rect class=\"hotspot\" data-id=\"zn\" x=\"130\" y=\"80\" width=\"60\" height=\"180\" rx=\"6\"/>\n  <rect class=\"hotspot\" data-id=\"cu\" x=\"510\" y=\"80\" width=\"60\" height=\"180\" rx=\"6\"/>\n  <rect class=\"hotspot\" data-id=\"bridge\" x=\"280\" y=\"105\" width=\"180\" height=\"60\" rx=\"6\"/>\n  <rect class=\"hotspot\" data-id=\"wire\" x=\"200\" y=\"30\" width=\"320\" height=\"25\" rx=\"6\"/>\n</svg>"}, "q4": {"type": "slider", "q": "Adjust the anode-side [Cu²⁺] to make the concentration cell EMF exactly 0.0591 V. Cathode is at 1 M.", "slider_label": "[Cu²⁺] anode (M)", "min": 0.001, "max": 1.0, "step": 0.001, "initial": 0.5, "metrics": [{"key": "emf", "label": "EMF (V)"}, {"key": "ratio", "label": "conc/dilute"}], "target_label": "EMF = 0.0591 V", "target": 0.01, "tol": 0.005, "explain": "E = (0.0591/2) log(conc/dilute). For E = 0.0591 V: log(ratio) = 2, so ratio = 100 → dilute = 0.01 M."}, "q5": {"type": "slider", "q": "Use the H⁺ concentration cell as a pH meter. Adjust [H⁺] to reach EMF = 0.177 V.", "slider_label": "pH of unknown", "min": 0, "max": 10, "step": 0.1, "initial": 5, "metrics": [{"key": "emf", "label": "EMF (V)"}, {"key": "hplus", "label": "[H⁺] (M)"}], "target_label": "pH = 3.0 (EMF = 0.177 V)", "target": 3.0, "tol": 0.15, "explain": "For an SHE (1 bar H₂) vs test H⁺ solution: E = 0.0591 × pH. If E = 0.177 V → pH = 3.0."}, "q6": {"type": "sort", "q": "Sort each situation by its effect on a concentration cell's EMF.", "items": ["Increase [ion] at cathode", "Increase [ion] at anode", "Increase conc/dilute ratio", "Equalise concentrations", "Add more inert salt bridge", "Reduce temperature"], "bins": ["Increases EMF", "Decreases EMF", "No effect"], "correct": {"Increase [ion] at cathode": "Increases EMF", "Increase [ion] at anode": "Decreases EMF", "Increase conc/dilute ratio": "Increases EMF", "Equalise concentrations": "Decreases EMF", "Add more inert salt bridge": "No effect", "Reduce temperature": "Decreases EMF"}, "explain": "EMF ∝ log(cathode/anode). Cooler → smaller RT/nF factor. Salt bridge concentration doesn't matter as long as it functions."}, "q7": {"type": "sort", "q": "For a Cu | Cu²⁺(0.001) ‖ Cu²⁺(1) | Cu cell, sort each species by where it acts.", "items": ["Metal dissolves", "Metal deposits", "Cu²⁺ decreases", "Cu²⁺ increases", "Anode (−)", "Cathode (+)"], "bins": ["Dilute side (0.001 M)", "Concentrated side (1 M)"], "correct": {"Metal dissolves": "Dilute side (0.001 M)", "Metal deposits": "Concentrated side (1 M)", "Cu²⁺ decreases": "Concentrated side (1 M)", "Cu²⁺ increases": "Dilute side (0.001 M)", "Anode (−)": "Dilute side (0.001 M)", "Cathode (+)": "Concentrated side (1 M)"}, "explain": "The cell tries to EQUALIZE [Cu²⁺] on both sides. Dilute side gains ions (anode; metal dissolves); concentrated side loses ions (cathode; metal deposits)."}, "q8": {"type": "match", "q": "Match each concentration cell type with its example notation.", "pairs": [["Electrolyte concentration cell", "Cu | Cu²⁺(0.01) ‖ Cu²⁺(1) | Cu"], ["Electrode concentration cell", "Zn(Hg, 1%) | Zn²⁺ | Zn(Hg, 5%)"], ["Gas concentration cell", "Pt | H₂(2 bar) | H⁺ ‖ H⁺ | H₂(1 bar) | Pt"], ["pH-measurement cell", "Ref | H⁺(unknown) | Glass"]], "explain": "Three main types (electrolyte, electrode, gas) plus the practical measurement variant using a glass electrode."}, "q9": {"type": "order", "q": "Arrange the timeline of a concentration cell as it approaches equilibrium.", "items": ["Initial: large Δ[ion] → high EMF", "Metal dissolves at dilute anode", "Ions migrate to equalise concentration", "EMF drops toward 0", "Concentrations equal → EMF = 0"], "correct_order": [0, 1, 2, 3, 4], "explain": "A concentration cell drives itself toward chemical equilibrium (equal concentrations). Once reached, no driving force remains."}, "q10": {"type": "num", "q": "E° of any concentration cell = ___ V.", "answer": 0.0, "tol": 0.001, "unit": "V", "explain": "Both half-cells contain identical species — standard potentials cancel exactly."}, "q11": {"type": "num", "q": "Compute EMF (V) of Cu | Cu²⁺(0.01 M) ‖ Cu²⁺(1 M) | Cu at 298 K.", "answer": 0.0591, "tol": 0.005, "unit": "V", "explain": "E = (0.0591/2) log(1/0.01) = (0.0591/2)(2) = 0.0591 V."}, "q12": {"type": "num", "q": "An SHE (1 bar H₂) in an unknown solution reads +0.177 V vs another SHE at pH 0. What is the pH?", "answer": 3.0, "tol": 0.15, "explain": "E = 0.0591 × pH → pH = 0.177/0.0591 = 3.0."}, "q13": {"type": "tf", "q": "A concentration cell can be used to measure the K_sp of a sparingly soluble salt.", "answer": true, "explain": "By connecting a saturated solution to a known-concentration reference, one measures the unknown [ion] and computes K_sp."}, "q14": {"type": "mcq", "q": "In a hydrogen gas concentration cell, the electrode with HIGHER pressure of H₂ acts as:", "options": ["Cathode", "Anode", "Reference only", "Salt bridge"], "answer": 1, "explain": "Higher P(H₂) drives more oxidation (H₂ → 2H⁺ + 2e⁻) → higher P side becomes the anode."}, "q15": {"type": "num", "q": "For a Cu concentration cell with EMF = 0.089 V, find the concentration ratio [Cu²⁺]_cath/[Cu²⁺]_anode.", "answer": 1000, "tol": 100, "explain": "0.089 = (0.0591/2) log(ratio) → log(ratio) ≈ 3 → ratio ≈ 1000."}};
+
+QUESTIONS["q4"].compute = function(v) { var ratio = 1/v; var emf = (0.0591/2)*Math.log10(ratio); return {emf: emf, ratio: ratio}; };
+QUESTIONS["q5"].compute = function(v) { var hplus = Math.pow(10, -v); var emf = 0.0591*v; return {emf: emf, hplus: hplus}; };
+
+'use strict';
+
+// ============================================================
+// STATE
+// ============================================================
+const STATE = { answers: {}, drag: null };
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function normalize(s) {
+  return String(s).trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+// ============================================================
+// DRAG ENGINE — pointer events (works on mouse + touch)
+// ============================================================
+// Drag rules:
+//   - .chip (label / part) is draggable
+//   - .placed-pill is draggable (return to bank)
+//   - Drop zones: SVG <rect class="drop-zone">, .sort-bin, .match-drop
+// State machine:
+//   pointerdown  → start drag, create ghost, capture pointer
+//   pointermove  → move ghost, highlight zone
+//   pointerup    → drop into hovered zone (if any), or return
+function initDrag(container) {
+  container.addEventListener('pointerdown', onPointerDown);
+}
+
+function onPointerDown(e) {
+  const chip = e.target.closest('.chip, .placed-pill');
+  if (!chip || chip.classList.contains('locked') || chip.classList.contains('placed')) return;
+
+  e.preventDefault();
+  const rect = chip.getBoundingClientRect();
+
+  // Create a ghost clone that follows the pointer
+  const ghost = chip.cloneNode(true);
+  ghost.classList.add('drag-ghost', 'dragging');
+  ghost.style.left = (rect.left + rect.width/2) + 'px';
+  ghost.style.top = (rect.top + rect.height/2) + 'px';
+  ghost.style.width = rect.width + 'px';
+  document.body.appendChild(ghost);
+  chip.style.opacity = '0.3';
+
+  STATE.drag = {
+    chip, ghost,
+    offsetX: e.clientX - (rect.left + rect.width/2),
+    offsetY: e.clientY - (rect.top + rect.height/2),
+    originContainer: chip.parentElement,
+    label: chip.dataset.label,
+    partId: chip.dataset.partId
+  };
+  document.addEventListener('pointermove', onPointerMove);
+  document.addEventListener('pointerup', onPointerUp);
+  document.addEventListener('pointercancel', onPointerUp);
+}
+
+function onPointerMove(e) {
+  if (!STATE.drag) return;
+  e.preventDefault();
+  STATE.drag.ghost.style.left = (e.clientX - STATE.drag.offsetX) + 'px';
+  STATE.drag.ghost.style.top = (e.clientY - STATE.drag.offsetY) + 'px';
+
+  // Highlight zones under pointer
+  clearZoneHover();
+  STATE.drag.ghost.style.display = 'none';
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  STATE.drag.ghost.style.display = '';
+  if (under) {
+    const zone = under.closest('.drop-zone, .sort-bin, .match-drop');
+    if (zone) zone.classList.add('hover');
+  }
+}
+
+function clearZoneHover() {
+  document.querySelectorAll('.hover').forEach(z => z.classList.remove('hover'));
+}
+
+function onPointerUp(e) {
+  if (!STATE.drag) return;
+  const { chip, ghost, label, partId, originContainer } = STATE.drag;
+
+  // Find drop zone under pointer (hide ghost first)
+  ghost.style.display = 'none';
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const zone = under ? under.closest('.drop-zone, .sort-bin, .match-drop') : null;
+
+  ghost.remove();
+  chip.style.opacity = '';
+  clearZoneHover();
+
+  if (zone) {
+    // Fire drop event on zone
+    const qCard = zone.closest('.q-card');
+    const qid = qCard.dataset.qid;
+    const dropHandler = qCard.__onDrop;
+    if (dropHandler) dropHandler(zone, chip, label, partId);
+  }
+
+  document.removeEventListener('pointermove', onPointerMove);
+  document.removeEventListener('pointerup', onPointerUp);
+  document.removeEventListener('pointercancel', onPointerUp);
+  STATE.drag = null;
+}
+
+// ============================================================
+// WIDGET RENDERERS
+// ============================================================
+
+function renderMCQ(q, qid) {
+  return `<div class="opts">
+    ${q.options.map((o, i) => `
+      <label class="opt" data-i="${i}">
+        <input type="radio" name="${qid}" value="${i}">
+        <span>${esc(o)}</span>
+      </label>`).join('')}
+  </div>`;
+}
+
+function renderTF(q, qid) {
+  return `<div class="opts">
+    <label class="opt" data-i="1"><input type="radio" name="${qid}" value="true"><span>✓ True</span></label>
+    <label class="opt" data-i="0"><input type="radio" name="${qid}" value="false"><span>✗ False</span></label>
+  </div>`;
+}
+
+function renderFill(q, qid) {
+  return `<input type="text" class="txt-input" name="${qid}" placeholder="Type your answer…">`;
+}
+
+function renderNum(q, qid) {
+  const suffix = q.unit ? ` <span style="margin-left:6px;color:var(--muted);font-size:12px">${esc(q.unit)}</span>` : '';
+  return `<div style="display:flex;align-items:center"><input type="number" step="any" class="num-input" name="${qid}" placeholder="Number">${suffix}</div>`;
+}
+
+function renderOrder(q, qid) {
+  return `<ol class="order-list" id="ol-${qid}">
+    ${q.items.map((it, i) => `
+      <li class="order-item" data-orig="${i}">
+        <span style="flex:1">${esc(it)}</span>
+        <span class="order-controls">
+          <button type="button" onclick="moveUp('${qid}', this.closest('li'))">▲</button>
+          <button type="button" onclick="moveDown('${qid}', this.closest('li'))">▼</button>
+        </span>
+      </li>`).join('')}
+  </ol>`;
+}
+
+function moveUp(qid, item) {
+  const prev = item.previousElementSibling;
+  if (prev) item.parentNode.insertBefore(item, prev);
+}
+function moveDown(qid, item) {
+  const next = item.nextElementSibling;
+  if (next) item.parentNode.insertBefore(next, item);
+}
+
+// ---- LABEL widget: drag labels onto SVG anchor zones ----
+function renderLabel(q, qid) {
+  const shuffled = q.labels.slice().sort(() => Math.random() - 0.5);
+  return `
+    <div class="drag-scene">
+      ${q.svg}
+      <div class="scene-caption">${q.caption ? esc(q.caption) : 'Drag each label onto its target on the diagram'}</div>
+    </div>
+    <div class="chip-bank" id="bank-${qid}">
+      <div class="chip-bank-label">🎯 Labels — drag onto the diagram</div>
+      ${shuffled.map(l => `<div class="chip" data-label="${esc(l)}">${esc(l)}</div>`).join('')}
+    </div>`;
+}
+
+function setupLabelHandlers(card, q, qid) {
+  card.__onDrop = (zone, chip, label) => {
+    if (!zone.classList.contains('drop-zone')) return;
+    if (zone.classList.contains('filled')) return;
+    // Fill this zone visually — replace with a placed pill positioned at zone center
+    const svg = zone.ownerSVGElement;
+    const rect = zone.getBoundingClientRect();
+    const parentRect = card.querySelector('.drag-scene').getBoundingClientRect();
+    const centerX = rect.left + rect.width/2 - parentRect.left;
+    const centerY = rect.top + rect.height/2 - parentRect.top;
+    zone.classList.add('filled');
+    zone.dataset.filled = label;
+
+    const pill = document.createElement('div');
+    pill.className = 'placed-pill';
+    pill.textContent = label;
+    pill.style.left = centerX + 'px';
+    pill.style.top = centerY + 'px';
+    pill.dataset.zoneId = zone.dataset.zone;
+    pill.dataset.label = label;
+    card.querySelector('.drag-scene').style.position = 'relative';
+    card.querySelector('.drag-scene').appendChild(pill);
+
+    // Mark original chip as placed
+    chip.classList.add('placed');
+
+    // Allow returning label by clicking pill
+    pill.addEventListener('click', () => {
+      if (pill.classList.contains('locked')) return;
+      zone.classList.remove('filled');
+      delete zone.dataset.filled;
+      pill.remove();
+      // Re-enable the chip in bank
+      const bankChip = card.querySelector(`.chip-bank .chip[data-label="${CSS.escape(label)}"]`);
+      if (bankChip) bankChip.classList.remove('placed');
+    });
+  };
+}
+
+// ---- ASSEMBLE widget: drag parts into workspace slots ----
+function renderAssemble(q, qid) {
+  const shuffled = q.parts.slice().sort(() => Math.random() - 0.5);
+  return `
+    <div class="drag-scene">
+      ${q.svg}
+      <div class="scene-caption">${q.caption ? esc(q.caption) : 'Drag each part onto its correct slot'}</div>
+    </div>
+    <div class="chip-bank">
+      <div class="chip-bank-label">🔧 Parts — drag into position</div>
+      ${shuffled.map(p => `<div class="chip" data-label="${esc(p.name)}" data-part-id="${esc(p.id)}">${esc(p.name)}</div>`).join('')}
+    </div>`;
+}
+
+// ---- SORT widget: drag items into bins ----
+function renderSort(q, qid) {
+  const bins = q.bins.map((b, i) => `
+    <div class="sort-bin drop-zone" data-bin="${esc(b)}">
+      <div class="sort-bin-title">${esc(b)}</div>
+      <div class="sort-bin-items" data-items="1"></div>
+    </div>`).join('');
+  const shuffledItems = q.items.slice().sort(() => Math.random() - 0.5);
+  const cols = q.bins.length === 2 ? 'cols-2' : q.bins.length === 3 ? 'cols-3' : 'cols-3';
+  return `
+    <div class="sort-bins ${cols}">${bins}</div>
+    <div class="sort-items" id="items-${qid}">
+      <div class="sort-items-label">📦 Items — drag to the correct bin</div>
+      ${shuffledItems.map(it => `<div class="chip" data-label="${esc(it)}">${esc(it)}</div>`).join('')}
+    </div>`;
+}
+
+function setupSortHandlers(card, q, qid) {
+  card.__onDrop = (zone, chip, label) => {
+    if (!zone.classList.contains('sort-bin')) return;
+    const inner = zone.querySelector('.sort-bin-items');
+    // Place chip inside the bin
+    const clone = chip.cloneNode(true);
+    clone.classList.remove('placed');
+    clone.classList.add('mini');
+    clone.dataset.bin = zone.dataset.bin;
+    // Enable returning
+    clone.addEventListener('click', () => {
+      if (clone.classList.contains('locked')) return;
+      const bank = card.querySelector('.sort-items');
+      const orig = bank.querySelector(`.chip[data-label="${CSS.escape(label)}"]`);
+      if (orig) orig.classList.remove('placed');
+      clone.remove();
+    });
+    inner.appendChild(clone);
+    chip.classList.add('placed');
+  };
+}
+
+// ---- HOTSPOT widget: click on correct region of SVG ----
+function renderHotspot(q, qid) {
+  return `
+    <div class="drag-scene">
+      ${q.svg}
+      <div class="scene-caption">${q.caption ? esc(q.caption) : 'Tap or click the correct region of the diagram'}</div>
+    </div>`;
+}
+
+function setupHotspotHandlers(card, q, qid) {
+  const scene = card.querySelector('.drag-scene');
+  scene.querySelectorAll('.hotspot').forEach(hs => {
+    hs.addEventListener('click', () => {
+      if (hs.classList.contains('right') || hs.classList.contains('wrong')) return;
+      scene.querySelectorAll('.hotspot').forEach(h => h.classList.remove('picked'));
+      hs.classList.add('picked');
+      hs.dataset.picked = '1';
+    });
+  });
+}
+
+// ---- MATCH widget: drag right-column items to match left-column ----
+function renderMatch(q, qid) {
+  const rights = q.pairs.map(p => p[1]);
+  const shuffled = rights.slice().sort(() => Math.random() - 0.5);
+  const rows = q.pairs.map((p, i) => `
+    <div class="match-left">${esc(p[0])}</div>
+    <div class="match-arrow">→</div>
+    <div class="match-drop drop-zone" data-idx="${i}"></div>
+  `).join('');
+  return `
+    <div class="match-grid">${rows}</div>
+    <div class="chip-bank" style="margin-top:8px">
+      <div class="chip-bank-label">🔗 Drag to match</div>
+      ${shuffled.map(r => `<div class="chip" data-label="${esc(r)}">${esc(r)}</div>`).join('')}
+    </div>`;
+}
+
+function setupMatchHandlers(card, q, qid) {
+  card.__onDrop = (zone, chip, label) => {
+    if (!zone.classList.contains('match-drop')) return;
+    // If zone already has a chip, return it to bank first
+    if (zone.dataset.filled) {
+      const prev = zone.dataset.filled;
+      const bankChip = card.querySelector(`.chip-bank .chip[data-label="${CSS.escape(prev)}"]`);
+      if (bankChip) bankChip.classList.remove('placed');
+      zone.innerHTML = '';
+    }
+    zone.dataset.filled = label;
+    zone.classList.add('filled');
+    const clone = chip.cloneNode(true);
+    clone.classList.remove('placed');
+    clone.dataset.matchLabel = label;
+    clone.addEventListener('click', () => {
+      if (clone.classList.contains('locked')) return;
+      const orig = card.querySelector(`.chip-bank .chip[data-label="${CSS.escape(label)}"]`);
+      if (orig) orig.classList.remove('placed');
+      delete zone.dataset.filled;
+      zone.classList.remove('filled');
+      clone.remove();
+    });
+    zone.innerHTML = '';
+    zone.appendChild(clone);
+    chip.classList.add('placed');
+  };
+}
+
+// ---- SLIDER widget: adjust to reach target value ----
+function renderSlider(q, qid) {
+  const initial = q.initial != null ? q.initial : (q.min + q.max) / 2;
+  const showLogScale = q.log ? '(log)' : '';
+  return `
+    <div class="slider-wrap">
+      <div class="slider-live" id="live-${qid}">
+        ${q.metrics.map(m => `
+          <div class="metric">
+            <div class="metric-label">${esc(m.label)}</div>
+            <div class="metric-value" data-metric="${esc(m.key)}">—</div>
+          </div>`).join('')}
+      </div>
+      <div class="slider-row">
+        <label>${esc(q.slider_label)}</label>
+        <input type="range" id="sl-${qid}" min="${q.min}" max="${q.max}" step="${q.step || 0.01}" value="${initial}">
+        <span class="slider-value" id="slv-${qid}">${initial}</span>
+      </div>
+      <div class="slider-target">🎯 Target: <strong>${esc(q.target_label)}</strong> ${q.target_description ? '— ' + esc(q.target_description) : ''}</div>
+    </div>`;
+}
+
+function setupSliderHandlers(card, q, qid) {
+  const sl = document.getElementById('sl-' + qid);
+  const val = document.getElementById('slv-' + qid);
+  const live = document.getElementById('live-' + qid);
+  function update() {
+    const v = parseFloat(sl.value);
+    val.textContent = q.log ? v.toExponential(2) : (v > 100 ? v.toFixed(0) : v.toFixed(3));
+    // Compute derived metrics using q.compute()
+    const derived = q.compute(v);
+    for (const key in derived) {
+      const el = live.querySelector(`[data-metric="${key}"]`);
+      if (el) {
+        const dv = derived[key];
+        el.textContent = typeof dv === 'number'
+          ? (Math.abs(dv) < 0.01 ? dv.toExponential(2) : dv.toFixed(3))
+          : dv;
+      }
+    }
+  }
+  sl.addEventListener('input', update);
+  update();
+}
+
+// ============================================================
+// CHECK LOGIC
+// ============================================================
+function checkAnswer(qid) {
+  const q = QUESTIONS[qid];
+  const card = document.getElementById('qc-' + qid);
+  let correct = false;
+  let userValue = null;
+
+  if (q.type === 'mcq') {
+    const sel = card.querySelector(`input[name="${qid}"]:checked`);
+    if (!sel) return alert('Please select an option.');
+    userValue = parseInt(sel.value);
+    correct = userValue === q.answer;
+    card.querySelectorAll('.opt').forEach(el => {
+      const idx = parseInt(el.dataset.i);
+      if (idx === q.answer) el.classList.add('mark-ok');
+      else if (idx === userValue && !correct) el.classList.add('mark-bad');
+      el.querySelector('input').disabled = true;
+    });
+  } else if (q.type === 'tf') {
+    const sel = card.querySelector(`input[name="${qid}"]:checked`);
+    if (!sel) return alert('Please select True or False.');
+    userValue = sel.value === 'true';
+    correct = userValue === q.answer;
+    card.querySelectorAll('.opt').forEach(el => {
+      const isTrue = el.dataset.i === '1';
+      if ((q.answer && isTrue) || (!q.answer && !isTrue)) el.classList.add('mark-ok');
+      else if (isTrue === userValue && !correct) el.classList.add('mark-bad');
+      el.querySelector('input').disabled = true;
+    });
+  } else if (q.type === 'fill') {
+    const inp = card.querySelector('input.txt-input');
+    userValue = inp.value;
+    if (!userValue.trim()) return alert('Please enter an answer.');
+    const acc = Array.isArray(q.answer) ? q.answer : [q.answer];
+    correct = acc.some(a => normalize(a) === normalize(userValue));
+    inp.disabled = true;
+  } else if (q.type === 'num') {
+    const inp = card.querySelector('input.num-input');
+    userValue = parseFloat(inp.value);
+    if (isNaN(userValue)) return alert('Please enter a number.');
+    const tol = q.tol != null ? q.tol : Math.abs(q.answer) * 0.05;
+    correct = Math.abs(userValue - q.answer) <= tol;
+    inp.disabled = true;
+  } else if (q.type === 'order') {
+    const items = card.querySelectorAll('.order-item');
+    userValue = Array.from(items).map(it => parseInt(it.dataset.orig));
+    correct = JSON.stringify(userValue) === JSON.stringify(q.correct_order);
+    items.forEach((it, i) => {
+      if (parseInt(it.dataset.orig) === q.correct_order[i]) it.classList.add('right');
+      else it.classList.add('wrong');
+      it.querySelectorAll('button').forEach(b => b.disabled = true);
+    });
+  } else if (q.type === 'label' || q.type === 'assemble') {
+    // Check each drop zone against expected label
+    const zones = card.querySelectorAll('.drop-zone');
+    let allOk = true;
+    zones.forEach(zone => {
+      const zid = zone.dataset.zone;
+      const expected = q.correct[zid];
+      const got = zone.dataset.filled;
+      const pill = card.querySelector(`.placed-pill[data-zone-id="${zid}"]`);
+      if (got === expected) {
+        if (pill) pill.classList.add('locked');
+      } else {
+        allOk = false;
+        if (pill) { pill.classList.add('wrong', 'locked'); }
+        // Show correct answer as a small hint in the zone
+        if (!got) {
+          allOk = false;
+        }
+      }
+    });
+    // Lock all remaining chips
+    card.querySelectorAll('.chip').forEach(c => c.classList.add('locked'));
+    correct = allOk;
+    userValue = 'labels';
+  } else if (q.type === 'sort') {
+    const bins = card.querySelectorAll('.sort-bin');
+    let allOk = true;
+    bins.forEach(bin => {
+      const binName = bin.dataset.bin;
+      bin.querySelectorAll('.chip').forEach(chip => {
+        const label = chip.dataset.label;
+        const expected = q.correct[label];
+        chip.classList.add('locked');
+        if (expected === binName) {
+          chip.style.borderColor = 'var(--ok)';
+          chip.style.background = '#f0fdf4';
+        } else {
+          chip.style.borderColor = 'var(--err)';
+          chip.style.background = '#fef2f2';
+          allOk = false;
+        }
+      });
+    });
+    // Check that ALL items were placed
+    const remaining = card.querySelectorAll('.sort-items .chip:not(.placed)');
+    if (remaining.length > 0) allOk = false;
+    card.querySelectorAll('.chip').forEach(c => c.classList.add('locked'));
+    correct = allOk;
+    userValue = 'sort';
+  } else if (q.type === 'hotspot') {
+    const picked = card.querySelector('.hotspot[data-picked="1"]');
+    if (!picked) return alert('Please click a region on the diagram.');
+    correct = picked.dataset.id === q.correct;
+    card.querySelectorAll('.hotspot').forEach(hs => {
+      if (hs.dataset.id === q.correct) hs.classList.add('right');
+      else if (hs === picked) hs.classList.add('wrong');
+    });
+    userValue = picked.dataset.id;
+  } else if (q.type === 'match') {
+    const zones = card.querySelectorAll('.match-drop');
+    let allOk = true;
+    zones.forEach((zone, i) => {
+      const got = zone.dataset.filled;
+      const expected = q.pairs[i][1];
+      if (!got) allOk = false;
+      else if (normalize(got) === normalize(expected)) {
+        zone.classList.add('right');
+      } else {
+        zone.classList.add('wrong');
+        allOk = false;
+      }
+    });
+    card.querySelectorAll('.chip').forEach(c => c.classList.add('locked'));
+    correct = allOk;
+    userValue = 'match';
+  } else if (q.type === 'slider') {
+    const sl = document.getElementById('sl-' + qid);
+    const v = parseFloat(sl.value);
+    correct = Math.abs(v - q.target) <= (q.tol || Math.abs(q.target) * 0.05);
+    sl.disabled = true;
+    userValue = v;
+  }
+
+  STATE.answers[qid] = { correct, userValue };
+  const card2 = document.getElementById('qc-' + qid);
+  card2.classList.add(correct ? 'done-correct' : 'done-wrong');
+  card2.querySelector('.btn-primary').disabled = true;
+
+  const fb = card2.querySelector('.q-feedback');
+  fb.style.display = 'block';
+  fb.className = 'q-feedback ' + (correct ? 'ok' : 'bad');
+  fb.innerHTML = `<strong>${correct ? '✅ Correct!' : '❌ Not quite'}</strong>${esc(q.explain)}`;
+  updateScore();
+}
+
+function updateScore() {
+  let score = 0;
+  const total = Object.keys(QUESTIONS).length;
+  const answered = Object.keys(STATE.answers).length;
+  for (const qid in STATE.answers) if (STATE.answers[qid].correct) score++;
+  const badge = document.getElementById('score-badge');
+  const bar = document.getElementById('progress-fill');
+  badge.textContent = `Score: ${score} / ${total}`;
+  badge.classList.toggle('good', score >= Math.ceil(total * 0.75));
+  bar.style.width = ((answered / total) * 100) + '%';
+}
+
+function resetActivity() {
+  if (!confirm('Reset all answers?')) return;
+  STATE.answers = {};
+  renderAllQuestions();
+  updateScore();
+}
+
+// ============================================================
+// RENDER ALL QUESTIONS
+// ============================================================
+function renderAllQuestions() {
+  const container = document.getElementById('questions');
+  container.innerHTML = '';
+  const typeLabel = {
+    mcq: 'Multiple Choice', tf: 'True / False', fill: 'Fill in Blank',
+    num: 'Numeric', order: 'Reorder', match: 'Match',
+    label: 'Label Diagram', assemble: 'Assemble', sort: 'Sort into Bins',
+    hotspot: 'Click Diagram', slider: 'Interactive Slider'
+  };
+  const interactiveTypes = ['label','assemble','sort','hotspot','slider','match','order'];
+
+  Object.entries(QUESTIONS).forEach(([qid, q], i) => {
+    const isInter = interactiveTypes.includes(q.type);
+    const body = ({
+      mcq: renderMCQ, tf: renderTF, fill: renderFill, num: renderNum,
+      order: renderOrder, label: renderLabel, assemble: renderAssemble,
+      sort: renderSort, hotspot: renderHotspot, match: renderMatch,
+      slider: renderSlider
+    })[q.type](q, qid);
+
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    card.id = 'qc-' + qid;
+    card.dataset.qid = qid;
+    card.innerHTML = `
+      <div class="q-header">
+        <span class="q-num">Q${i+1} of ${Object.keys(QUESTIONS).length}</span>
+        <span class="q-type ${isInter ? 'inter' : ''}">${isInter ? '⚡ ' : ''}${typeLabel[q.type] || q.type}</span>
+      </div>
+      <div class="q-text">${esc(q.q)}</div>
+      <div class="q-body">${body}</div>
+      <div class="q-actions">
+        <button class="btn btn-primary" onclick="checkAnswer('${qid}')">Check answer</button>
+      </div>
+      <div class="q-feedback" style="display:none"></div>
+    `;
+    container.appendChild(card);
+
+    // Setup type-specific handlers
+    if (q.type === 'label' || q.type === 'assemble') setupLabelHandlers(card, q, qid);
+    else if (q.type === 'sort') setupSortHandlers(card, q, qid);
+    else if (q.type === 'match') setupMatchHandlers(card, q, qid);
+    else if (q.type === 'hotspot') setupHotspotHandlers(card, q, qid);
+    else if (q.type === 'slider') setupSliderHandlers(card, q, qid);
+  });
+
+  // Option click sync
+  container.addEventListener('click', (e) => {
+    const opt = e.target.closest('.opt');
+    if (!opt) return;
+    const inp = opt.querySelector('input');
+    if (inp && e.target.tagName !== 'INPUT') inp.checked = true;
+    if (inp && inp.type === 'radio') {
+      opt.parentElement.querySelectorAll('.opt').forEach(o => o.classList.remove('selected'));
+      if (inp.checked) opt.classList.add('selected');
+    }
+  }, { once: false });
+
+  initDrag(container);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderAllQuestions();
+  updateScore();
+});
+
+</script>
+</body>
+</html>
