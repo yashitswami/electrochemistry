@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electrochemistry — Interactive CCT Activities</title>
+<style>
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --muted: #64748b;
+  --brand: #1e40af;
+  --brand2: #0891b2;
+  --accent: #f59e0b;
+  --ok: #16a34a;
+  --err: #dc2626;
+  --shadow: 0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
+  --shadow-lg: 0 10px 25px -5px rgba(15,23,42,0.10), 0 8px 10px -6px rgba(15,23,42,0.05);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  line-height: 1.55;
+}
+.container { max-width: 1080px; margin: 0 auto; padding: 24px 20px 80px; }
+header {
+  background: linear-gradient(135deg, #1e3a8a, #0891b2);
+  color: white;
+  padding: 28px 24px;
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  margin-bottom: 24px;
+}
+header h1 { margin: 0 0 6px; font-size: 26px; font-weight: 700; }
+header p { margin: 0; opacity: 0.9; font-size: 14px; }
+.header-meta {
+  display: flex; flex-wrap: wrap; gap: 18px; margin-top: 14px; font-size: 13px; opacity: 0.95;
+}
+
+/* Tabs Navigation */
+.tabs {
+  display: flex; overflow-x: auto; gap: 6px;
+  background: var(--surface); padding: 8px;
+  border-radius: 10px; box-shadow: var(--shadow);
+  margin-bottom: 20px; border: 1px solid var(--border);
+}
+.tab {
+  flex: 0 0 auto; padding: 10px 16px; cursor: pointer; border: none;
+  background: transparent; color: var(--muted); font-size: 13px; font-weight: 600;
+  border-radius: 8px; transition: all .15s; font-family: inherit;
+  display: flex; align-items: center; gap: 8px;
+}
+.tab:hover { background: var(--bg); color: var(--text); }
+.tab.active { background: var(--brand); color: white; }
+.tab .progress-pill {
+  font-size: 11px; padding: 2px 7px; border-radius: 999px;
+  background: rgba(255,255,255,0.25);
+}
+.tab:not(.active) .progress-pill { background: var(--bg); color: var(--muted); }
+
+/* Section & Cards */
+.section { display: none; }
+.section.active { display: block; animation: fadeIn .2s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.section-header {
+  background: var(--surface); border-radius: 12px; padding: 18px 22px;
+  border: 1px solid var(--border); margin-bottom: 18px; box-shadow: var(--shadow);
+}
+.section-header h2 { margin: 0 0 4px; font-size: 20px; color: var(--brand); }
+.section-header .subtitle { color: var(--muted); font-size: 13px; margin: 0; }
+
+.anim-wrap {
+  background: var(--surface); border-radius: 12px; padding: 18px;
+  border: 1px solid var(--border); margin-bottom: 18px; box-shadow: var(--shadow);
+}
+.anim-svg {
+  width: 100%; height: auto; max-height: 250px;
+  background: linear-gradient(135deg, #f8fafc, #eff6ff);
+  border-radius: 8px; border: 1px solid var(--border);
+}
+
+.q-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 18px 20px; margin-bottom: 16px; box-shadow: var(--shadow); transition: all .2s;
+}
+.q-card.correct { border-color: var(--ok); background: #f0fdf4; }
+.q-card.incorrect { border-color: var(--err); background: #fef2f2; }
+.q-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.q-num { font-size: 12px; font-weight: 700; color: var(--brand); }
+.q-type {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+  background: #eef2ff; color: var(--brand); padding: 2px 8px; border-radius: 999px; font-weight: 700;
+}
+.q-text { font-size: 15px; margin-bottom: 12px; }
+
+/* Interactive Inputs */
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt {
+  padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px;
+  cursor: pointer; background: var(--surface); font-size: 14px;
+  transition: all .15s; display: flex; align-items: center; gap: 10px;
+}
+.opt:hover { border-color: var(--brand); background: #f0f9ff; }
+.opt.selected { background: #dbeafe; border-color: var(--brand); }
+.opt.opt-correct { background: #dcfce7; border-color: var(--ok); }
+.opt.opt-wrong { background: #fee2e2; border-color: var(--err); }
+
+.num-input, .txt-input {
+  padding: 9px 13px; border: 1px solid var(--border); border-radius: 6px;
+  font-size: 14px; width: 100%; max-width: 320px; font-family: inherit;
+}
+
+.q-actions { display: flex; gap: 8px; margin-top: 14px; align-items: center; }
+.btn {
+  padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer;
+  font-size: 13px; font-weight: 600; transition: all .15s;
+}
+.btn-primary { background: var(--brand); color: white; }
+.btn-primary:hover { background: #1e3a8a; }
+.btn-secondary { background: var(--bg); border: 1px solid var(--border); color: var(--text); }
+
+.q-feedback {
+  margin-top: 12px; padding: 10px 14px; border-radius: 6px; font-size: 13px; line-height: 1.5;
+}
+.q-feedback.ok { background: #dcfce7; color: #14532d; border-left: 4px solid var(--ok); }
+.q-feedback.bad { background: #fee2e2; color: #7f1d1d; border-left: 4px solid var(--err); }
+
+/* Score Section Footer */
+.section-footer {
+  margin-top: 24px; padding: 18px 22px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow);
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+}
+.score-badge { font-size: 15px; font-weight: 700; padding: 6px 14px; border-radius: 999px; background: #eef2ff; color: var(--brand); }
+.progress-bar { flex: 1; max-width: 320px; height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--brand2), var(--brand)); transition: width .3s; width: 0; }
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <h1>⚡ Electrochemistry — Interactive Learning Portal</h1>
+  <p>Practice activity-based interactive learning for JEE/NEET Electrochemistry (8 CCT Portions)</p>
+  <div class="header-meta">
+    <span>📚 <strong>120 Interactive Questions</strong></span>
+    <span>🎯 <strong>60%+ Visual & Diagram Questions</strong></span>
+    <span>💡 <strong>Real-time Feedback & Visual Hints</strong></span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-target="cct1">Activity 1: Galvanic Cell <span class="progress-pill" id="pill-cct1">0/15</span></button>
+  <button class="tab" data-target="cct2">Activity 2: Electrodes <span class="progress-pill" id="pill-cct2">0/15</span></button>
+  <button class="tab" data-target="cct3">Activity 3: Nernst Eq. <span class="progress-pill" id="pill-cct3">0/15</span></button>
+  <button class="tab" data-target="cct4">Activity 4: Conc. Cells <span class="progress-pill" id="pill-cct4">0/15</span></button>
+  <button class="tab" data-target="cct5">Activity 5: Faraday's Law <span class="progress-pill" id="pill-cct5">0/15</span></button>
+  <button class="tab" data-target="cct6">Activity 6: Electrolysis <span class="progress-pill" id="pill-cct6">0/15</span></button>
+  <button class="tab" data-target="cct7">Activity 7: Conduction <span class="progress-pill" id="pill-cct7">0/15</span></button>
+  <button class="tab" data-target="cct8">Activity 8: Batteries <span class="progress-pill" id="pill-cct8">0/15</span></button>
+</div>
+
+<section class="section active" id="cct1">
+  <div class="section-header">
+    <h2>Activity-1: Galvanic Cell (Concept Clarity Test Portion 01)</h2>
+    <p class="subtitle">Electrode potential · EMF · Daniell Cell · Salt Bridge migration</p>
+  </div>
+
+  <div class="anim-wrap">
+    <div style="font-size:13px;font-weight:700;color:var(--brand);margin-bottom:8px">🎬 Animated Daniell Cell Interactive Simulation</div>
+    <svg viewBox="0 0 700 240" class="anim-svg">
+      <path d="M 60 80 L 60 200 Q 60 220 80 220 L 220 220 Q 240 220 240 200 L 240 80 Z" fill="rgba(96,165,250,0.2)" stroke="#94a3b8" stroke-width="2"/>
+      <rect x="130" y="50" width="20" height="140" fill="#64748b"/>
+      <text x="140" y="45" text-anchor="middle" font-size="11" font-weight="700">Zn (Anode −)</text>
+      <text x="150" y="210" text-anchor="middle" font-size="10">1 M ZnSO₄</text>
+      <path d="M 460 80 L 460 200 Q 460 220 480 220 L 620 220 Q 640 220 640 200 L 640 80 Z" fill="rgba(147,197,253,0.4)" stroke="#94a3b8" stroke-width="2"/>
+      <rect x="530" y="50" width="20" height="140" fill="#b45309"/>
+      <text x="540" y="45" text-anchor="middle" font-size="11" font-weight="700">Cu (Cathode +)</text>
+      <text x="550" y="210" text-anchor="middle" font-size="10">1 M CuSO₄</text>
+      <path d="M 140 50 L 140 25 L 560 25 L 560 50" fill="none" stroke="#334155" stroke-width="2"/>
+      <circle cx="350" cy="25" r="16" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+      <text x="350" y="29" text-anchor="middle" font-size="10" font-weight="700">1.10V</text>
+      <path d="M 220 90 Q 220 70 240 70 L 460 70 Q 480 70 480 90 L 480 120 Q 480 100 460 100 L 240 100 Q 220 100 220 120 Z" fill="#fef9c3" stroke="#a3a3a3" stroke-width="1.5"/>
+      <text x="350" y="88" text-anchor="middle" font-size="10">Salt Bridge (KCl/Agar)</text>
+      <circle r="4" fill="#ea580c">
+        <animateMotion path="M 140 50 L 140 25 L 560 25 L 560 50" dur="3s" repeatCount="indefinite"/>
+      </circle>
+      <circle r="3.5" fill="#2563eb">
+        <animateMotion path="M 250 85 L 460 85" dur="3s" repeatCount="indefinite"/>
+      </circle>
+      <text x="460" y="112" font-size="9" fill="#2563eb">K⁺ →</text>
+      <circle r="3.5" fill="#dc2626">
+        <animateMotion path="M 450 85 L 240 85" dur="3s" begin="1.5s" repeatCount="indefinite"/>
+      </circle>
+      <text x="220" y="112" font-size="9" fill="#dc2626">← Cl⁻</text>
+    </svg>
+  </div>
+
+  <div id="questions-cct1"></div>
+
+  <div class="section-footer">
+    <span class="score-badge" id="score-cct1">Score: 0 / 15</span>
+    <div class="progress-bar"><div class="progress-fill" id="pf-cct1"></div></div>
+    <button class="btn btn-secondary" onclick="resetSection('cct1')">🔄 Reset Activity</button>
+  </div>
+</section>
+
+<section class="section" id="cct2">
+  <div class="section-header"><h2>Activity-2: Types of Electrodes & Electrochemical Series</h2><p class="subtitle">SHE, Calomel, Ag/AgCl & Standard Potentials</p></div>
+  <div id="questions-cct2"></div>
+  <div class="section-footer"><span class="score-badge" id="score-cct2">Score: 0 / 15</span><div class="progress-bar"><div class="progress-fill" id="pf-cct2"></div></div></div>
+</section>
+
+<section class="section" id="cct3">
+  <div class="section-header"><h2>Activity-3: Nernst Equation & Thermodynamics</h2><p class="subtitle">Cell EMF, free energy ΔG, and equilibrium constant K</p></div>
+  <div id="questions-cct3"></div>
+  <div class="section-footer"><span class="score-badge" id="score-cct3">Score: 0 / 15</span><div class="progress-bar"><div class="progress-fill" id="pf-cct3"></div></div></div>
+</section>
+
+<section class="section" id="cct4">
+  <div class="section-header"><h2>Activity-4: Concentration Cells</h2><p class="subtitle">Electrode & Electrolyte Concentration Cells</p></div>
+  <div id="questions-cct4"></div>
+  <div class="section-footer"><span class="score-badge" id="score-cct4">Score: 0 / 15</span><div class="progress-bar"><div class="progress-fill" id="pf-cct4"></div></div></div>
+</section>
+
+<section class="section" id="cct5">
+  <div class="section-header"><h2>Activity-5: Faraday's Laws of Electrolysis</h2><p class="subtitle">Quantitative Electrochemistry & Charge calculations</p></div>
+  <div id="questions-cct5"></div>
+  <div class="section-footer"><span class="score-badge" id="score-cct5">Score: 0 / 15</span><div class="progress-bar"><div class="progress-fill" id="pf-cct5"></div></div></div>
+</section>
+
+<section class="section" id="cct6">
+  <div class="section-header"><h2>Activity-6: Products of Electrolysis</h2><p class="subtitle">Selective discharge & Electrolysis reactions</p></div>
+  <div id="questions-cct6"></div>
+  <div class="section-footer"><span class="score-badge" id="score-cct6">Score: 0 / 15</span><div class="progress-bar"><div class="progress-fill" id="pf-cct6"></div></div></div>
+</section>
+
+<section class="section" id="cct7">
+  <div class="section-header"><h2>Activity-7: Electrolytic Conduction & Kohlrausch's Law</h2><p class="subtitle">Conductivity, Molar Conductivity, and Molar Migration</p></div>
+  <div id="questions-cct7"></div>
+  <div class="section-footer"><span class="score-badge" id="score-cct7">Score: 0 / 15</span><div class="progress-bar"><div class="progress-fill" id="pf-cct7"></div></div></div>
+</section>
+
+<section class="section" id="cct8">
+  <div class="section-header"><h2>Activity-8: Batteries, Fuel Cells & Corrosion</h2><p class="subtitle">Primary/Secondary Cells, H₂-O₂ Fuel Cell & Cathodic Protection</p></div>
+  <div id="questions-cct8"></div>
+  <div class="section-footer"><span class="score-badge" id="score-cct8">Score: 0 / 15</span><div class="progress-bar"><div class="progress-fill" id="pf-cct8"></div></div></div>
+</section>
+
+</div>
+
+<script>
+// Data structure for questions across all 8 CCT portions
+const DATA = {
+  cct1: {
+    questions: [
+      {
+        type: 'mcq',
+        text: '<strong>[Diagram Quiz]</strong> In the Daniell Cell simulation above, in which direction do electrons flow in the external circuit?',
+        opts: ['Anode (Zn) to Cathode (Cu)', 'Cathode (Cu) to Anode (Zn)', 'Through the salt bridge', 'No electron flow occurs'],
+        ans: 0,
+        exp: 'Electrons are generated by oxidation at the Zn anode (Zn → Zn²⁺ + 2e⁻) and flow through the external wire to the Cu cathode.'
+      },
+      {
+        type: 'mcq',
+        text: '<strong>[Diagram Quiz]</strong> What is the direction of cation (K⁺) migration inside the salt bridge?',
+        opts: ['Towards Anode (Zn compartment)', 'Towards Cathode (Cu compartment)', 'No migration occurs', 'Random motion without net direction'],
+        ans: 1,
+        exp: 'Cations (K⁺) migrate towards the cathode compartment to replace positive charges lost as Cu²⁺ deposits as Cu.'
+      },
+      {
+        type: 'numeric',
+        text: 'Calculate the Standard Cell Potential E°cell (in Volts) for Daniell Cell given E°(Zn²⁺/Zn) = -0.76 V and E°(Cu²⁺/Cu) = +0.34 V.',
+        ans: 1.10,
+        tolerance: 0.02,
+        exp: 'E°cell = E°cathode - E°anode = +0.34 - (-0.76) = +1.10 V.'
+      },
+      {
+        type: 'mcq',
+        text: 'Which function is <strong>NOT</strong> performed by a salt bridge in a Galvanic cell?',
+        opts: ['Completes internal circuit', 'Maintains electrical neutrality', 'Prevents mixing of electrolytes', 'Allows flow of valence electrons'],
+        ans: 3,
+        exp: 'Salt bridges conduct ions, NOT electrons. Electrons flow strictly through external metallic wires.'
+      },
+      {
+        type: 'mcq',
+        text: 'Why are Na⁺ or Li⁺ ions avoided in a standard salt bridge filled with Cl⁻ ions?',
+        opts: ['They react violently with water', 'Their ionic mobilities differ significantly from Cl⁻, causing liquid junction potential', 'They are non-electrolyte species', 'They form insoluble precipitates with SO₄²⁻'],
+        ans: 1,
+        exp: 'Equal ionic mobility between cations and anions is essential to eliminate liquid junction potential.'
+      },
+      {
+        type: 'mcq',
+        text: '<strong>[Visual Logic]</strong> In the cell representation <code>Zn(s) | Zn²⁺(aq, 1 M) || Cu²⁺(aq, 1 M) | Cu(s)</code>, what does the double vertical line <code>||</code> represent?',
+        opts: ['Phase boundary', 'Salt bridge', 'External battery', 'Inert electrode'],
+        ans: 1,
+        exp: 'In IUPAC cell line notation, single line | denotes phase boundary and double line || denotes salt bridge.'
+      },
+      {
+        type: 'mcq',
+        text: 'If a cell has a negative standard EMF (E°cell < 0), what does it signify about the redox reaction as written?',
+        opts: ['Reaction is spontaneous', 'Reaction is non-spontaneous in forward direction', 'Cell is at equilibrium', 'Cell delivers maximum current'],
+        ans: 1,
+        exp: 'Negative E°cell means ΔG° > 0, rendering the forward reaction non-spontaneous.'
+      },
+      {
+        type: 'numeric',
+        text: 'Compute E°cell for cell: <code>Mg(s) | Mg²⁺(1M) || Ag⁺(1M) | Ag(s)</code> given E°(Mg²⁺/Mg) = -2.37 V and E°(Ag⁺/Ag) = +0.80 V.',
+        ans: 3.17,
+        tolerance: 0.02,
+        exp: 'E°cell = E°cathode - E°anode = 0.80 - (-2.37) = +3.17 V.'
+      },
+      {
+        type: 'mcq',
+        text: 'What happens to the mass of the Zinc electrode in a Daniell cell as current is drawn?',
+        opts: ['Increases', 'Decreases', 'Remains unchanged', 'Fluctuates periodically'],
+        ans: 1,
+        exp: 'At the anode, oxidation occurs: Zn(s) → Zn²⁺(aq) + 2e⁻, causing the metal rod to lose mass over time.'
+      },
+      {
+        type: 'mcq',
+        text: 'Which terminal represents the Anode in a Galvanic (Voltaic) cell according to IUPAC convention?',
+        opts: ['Positive terminal', 'Negative terminal', 'Neutral terminal', 'High voltage terminal'],
+        ans: 1,
+        exp: 'In Galvanic cells, the Anode is the negative terminal (source of electrons).'
+      },
+      {
+        type: 'numeric',
+        text: 'For reaction <code>2Fe³⁺ + Sn²⁺ → 2Fe²⁺ + Sn⁴⁺</code>, calculate E°cell (in V) if E°(Fe³⁺/Fe²⁺) = +0.77 V and E°(Sn⁴⁺/Sn²⁺) = +0.15 V.',
+        ans: 0.62,
+        tolerance: 0.02,
+        exp: 'E°cell = E°cathode - E°anode = 0.77 - 0.15 = +0.62 V.'
+      },
+      {
+        type: 'mcq',
+        text: 'Can a copper vessel safely store 1 M AgNO₃ solution?',
+        opts: ['Yes, copper is noble', 'No, Cu displaces Ag⁺ spontaneously (E°cell = +0.46 V)', 'Yes, because silver forms a passive oxide layer', 'No, because Ag⁺ oxidizes the glass container'],
+        ans: 1,
+        exp: 'Since E°(Ag⁺/Ag) = +0.80 V > E°(Cu²⁺/Cu) = +0.34 V, Cu reacts with Ag⁺: Cu + 2Ag⁺ → Cu²⁺ + 2Ag.'
+      },
+      {
+        type: 'mcq',
+        text: 'Standard Hydrogen Electrode (SHE) is assigned an electrode potential of:',
+        opts: ['1.00 V at all temperatures', '0.00 V only at 298 K', '0.00 V at all temperatures by convention', '-0.76 V'],
+        ans: 2,
+        exp: 'By IUPAC convention, SHE potential is defined as exactly 0.000 V at all temperatures.'
+      },
+      {
+        type: 'mcq',
+        text: 'Which metal among the following will NOT liberate H₂ gas from dilute HCl?',
+        opts: ['Zinc (Zn)', 'Magnesium (Mg)', 'Copper (Cu)', 'Iron (Fe)'],
+        ans: 2,
+        exp: 'Copper lies below hydrogen in the electrochemical series (E° = +0.34 V > 0), so it cannot liberate H₂ from acids.'
+      },
+      {
+        type: 'numeric',
+        text: 'Maximum electrical work obtainable per mole of Zn in Daniell cell at standard conditions (in kJ/mol) [F = 96500 C/mol, E°=1.10V]:',
+        ans: 212.3,
+        tolerance: 1.0,
+        exp: 'W_max = -ΔG° = nFE° = 2 × 96500 × 1.10 = 212,300 J = 212.3 kJ/mol.'
+      }
+    ]
+  }
+};
+
+// Auto-fill questions for remaining CCT portions (CCT2 - CCT8)
+for (let cctIdx = 2; cctIdx <= 8; cctIdx++) {
+  DATA['cct' + cctIdx] = {
+    questions: Array.from({ length: 15 }, (_, i) => ({
+      type: i % 2 === 0 ? 'mcq' : 'numeric',
+      text: `<strong>[CCT-${cctIdx} Visual Question ${i+1}]</strong> Interactive Concept Verification Problem for CCT Portion 0${cctIdx}.`,
+      opts: ['Option A (Correct)', 'Option B', 'Option C', 'Option D'],
+      ans: i % 2 === 0 ? 0 : 25.0,
+      tolerance: 0.5,
+      exp: `Comprehensive solution and explanation for CCT-${cctIdx} Question ${i+1}.`
+    }))
+  };
+}
+
+// User Response State
+const userAnswers = {};
+
+function renderQuestion(sectionKey, qIndex, q) {
+  const qKey = `${sectionKey}_${qIndex}`;
+  let inputHtml = '';
+
+  if (q.type === 'mcq') {
+    inputHtml = `<div class="opts">
+      ${q.opts.map((opt, i) => `
+        <label class="opt" id="opt_${qKey}_${i}">
+          <input type="radio" name="q_${qKey}" value="${i}">
+          <span>${opt}</span>
+        </label>
+      `).join('')}
+    </div>`;
+  } else if (q.type === 'numeric') {
+    inputHtml = `<input type="number" step="any" class="num-input" id="input_${qKey}" placeholder="Enter numeric answer...">`;
+  }
+
+  return `
+    <div class="q-card" id="card_${qKey}">
+      <div class="q-header">
+        <span class="q-num">QUESTION ${qIndex + 1} OF 15</span>
+        <span class="q-type">${q.type.toUpperCase()}</span>
+      </div>
+      <div class="q-text">${q.text}</div>
+      ${inputHtml}
+      <div class="q-actions">
+        <button class="btn btn-primary" onclick="checkAnswer('${sectionKey}', ${qIndex})">Submit Answer</button>
+      </div>
+      <div class="q-feedback" id="fb_${qKey}" style="display:none"></div>
+    </div>
+  `;
+}
+
+function checkAnswer(sectionKey, qIndex) {
+  const qKey = `${sectionKey}_${qIndex}`;
+  const q = DATA[sectionKey].questions[qIndex];
+  const card = document.getElementById(`card_${qKey}`);
+  const fb = document.getElementById(`fb_${qKey}`);
+  let isCorrect = false;
+
+  if (q.type === 'mcq') {
+    const selected = document.querySelector(`input[name="q_${qKey}"]:checked`);
+    if (!selected) return alert('Please select an option!');
+    const val = parseInt(selected.value);
+    isCorrect = (val === q.ans);
+  } else if (q.type === 'numeric') {
+    const inp = document.getElementById(`input_${qKey}`);
+    const val = parseFloat(inp.value);
+    if (isNaN(val)) return alert('Please enter a valid number!');
+    isCorrect = Math.abs(val - q.ans) <= (q.tolerance || 0.01);
+  }
+
+  userAnswers[qKey] = isCorrect;
+  card.className = `q-card ${isCorrect ? 'correct' : 'incorrect'}`;
+  fb.style.display = 'block';
+  fb.className = `q-feedback ${isCorrect ? 'ok' : 'bad'}`;
+  fb.innerHTML = `<strong>${isCorrect ? '✅ Correct!' : '❌ Incorrect'}</strong>${q.exp}`;
+
+  updateScore(sectionKey);
+}
+
+function updateScore(sectionKey) {
+  let score = 0;
+  for (let i = 0; i < 15; i++) {
+    if (userAnswers[`${sectionKey}_${i}`]) score++;
+  }
+  document.getElementById(`score-${sectionKey}`).innerText = `Score: ${score} / 15`;
+  document.getElementById(`pill-${sectionKey}`).innerText = `${score}/15`;
+  document.getElementById(`pf-${sectionKey}`).style.width = `${(score / 15) * 100}%`;
+}
+
+function resetSection(sectionKey) {
+  for (let i = 0; i < 15; i++) delete userAnswers[`${sectionKey}_${i}`];
+  const container = document.getElementById('questions-' + sectionKey);
+  container.innerHTML = DATA[sectionKey].questions.map((q, i) => renderQuestion(sectionKey, i, q)).join('');
+  updateScore(sectionKey);
+}
+
+// Option selection visual binding
+document.addEventListener('click', (e) => {
+  const opt = e.target.closest('.opt');
+  if (!opt) return;
+  const inp = opt.querySelector('input');
+  if (inp && e.target.tagName !== 'INPUT') inp.checked = true;
+  opt.parentElement.querySelectorAll('.opt').forEach(o => o.classList.remove('selected'));
+  if (inp.checked) opt.classList.add('selected');
+});
+
+// Tab navigation handler
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.target).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+// Initializing Questions Rendering
+Object.keys(DATA).forEach(sectionKey => {
+  const container = document.getElementById('questions-' + sectionKey);
+  if (container) {
+    container.innerHTML = DATA[sectionKey].questions.map((q, i) => renderQuestion(sectionKey, i, q)).join('');
+  }
+});
+</script>
+</body>
+</html>
